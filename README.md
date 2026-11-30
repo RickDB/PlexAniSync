@@ -41,7 +41,7 @@ From the project directory rename `settings.ini.example` to `settings.ini`, open
 
 Only choose one of the authentication methods, MyPlex is the easiest.
 
-##### MyPlex authentication (prefered)
+##### MyPlex authentication (preferred)
 
 For MyPlex authentication you will need your Plex server name, user name and a Plex token.
 
@@ -241,7 +241,7 @@ In case of the Tautulli sync helper script you can do as well, first argument wi
 
 ### Make Plex watched episode count take priority
 
-By default if AniList episode count watched is higher than that of Plex it will skip over, this can be overriden with the setting `plex_episode_count_priority`
+By default if AniList episode count watched is higher than that of Plex it will skip over, this can be overridden with the setting `plex_episode_count_priority`
 
 When set to True it will update the AniList entry if Plex watched episode count is higher than 0 and will not take into account the AniList watched episode count even if that is higher.
 
