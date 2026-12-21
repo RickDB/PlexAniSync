@@ -16,7 +16,7 @@ Homepage = "https://github.com/RickDB/PlexAniSync"
 [project.optional-dependencies]
 dev = [
     "flake8",
-    "pylint==4.2.0",
+    "pylint==4.2.1",
     "pylint-exit",
     "pytest",
 ]
