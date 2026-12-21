@@ -27,6 +27,7 @@ services:
   plexanisync:
     container_name: plexanisync
     image: 'ghcr.io/rickdb/plexanisync:latest'
+    init: true
     restart: unless-stopped
     environment:
       - PLEX_SECTION=Anime|Anime Movies
