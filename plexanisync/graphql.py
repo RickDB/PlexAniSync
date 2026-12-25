@@ -67,10 +67,16 @@ class GraphQL:
         self.sync_ratings = self.anilist_settings.getboolean("sync_ratings", False)
 
     def check_token_expiry(self, anilist_token):
-        # pad the body with == so the base64 pad validation always passes
-        base64_body = anilist_token.split(".")[1] + "=="
-        anilist_token_body = json.loads(base64.urlsafe_b64decode(base64_body))
-        token_expiry = int(anilist_token_body["exp"])
+        try:
+            # pad the body with == so the base64 pad validation always passes
+            base64_body = anilist_token.split(".")[1] + "=="
+            anilist_token_body = json.loads(base64.urlsafe_b64decode(base64_body))
+            token_expiry = int(anilist_token_body["exp"])
+        except (IndexError, KeyError, TypeError, ValueError) as error:
+            raise RuntimeError(
+                "Anilist access_token is not a valid token, check that you copied "
+                "the whole token into your settings file"
+            ) from error
         if datetime.fromtimestamp(token_expiry) < datetime.now():
             # token expired in the past
             raise RuntimeError("Anilist token is expired")
