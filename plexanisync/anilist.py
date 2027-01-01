@@ -659,7 +659,10 @@ class Anilist:
             if guid in self.custom_mappings:
                 season_mappings = [e for e in self.custom_mappings[guid] if e.season == season]
             if not season_mappings and title.lower() in self.custom_mappings:
-                season_mappings = [e for e in self.custom_mappings[title.lower()] if e.season == season]
+                season_mappings = [
+                    e for e in self.custom_mappings[title.lower()]
+                    if e.season == season and (not e.guid or e.guid == guid)
+                ]
 
         return season_mappings
 

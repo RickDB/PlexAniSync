@@ -5,7 +5,7 @@ import logging
 import os
 import sys
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import requests
 from jsonschema import validate
@@ -24,6 +24,7 @@ class AnilistCustomMapping:
     season: int
     anime_id: int
     start: int
+    guid: Optional[str] = None
 
 # Some classes for parsing YAML with line numbers
 
@@ -156,7 +157,7 @@ def __add_mappings(custom_mappings: Dict[str, List[AnilistCustomMapping]],
                 f"Adding custom mapping from {mapping_location} "
                 f"| title: {series_title} | season: {season} | anilist id: {anilist_id}"
             )
-            series_mappings.append(AnilistCustomMapping(season, anilist_id, start))
+            series_mappings.append(AnilistCustomMapping(season, anilist_id, start, guid or None))
         if synonyms:
             logger.debug(f"{series_title} has synonyms: {synonyms}")
 

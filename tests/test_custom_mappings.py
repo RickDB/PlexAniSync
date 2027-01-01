@@ -112,3 +112,20 @@ def test_retrieve_season_mappings_falls_back_to_title_when_guid_lacks_season():
     assert retrieve("JoJo's Bizarre Adventure", "plex://show/5d9c07f04eefaa001f5d1ab7", 5) == [
         AnilistCustomMapping(5, 131942, 1)
     ]
+
+
+def test_retrieve_season_mappings_rejects_different_explicit_guid_on_title():
+    from plexanisync.anilist import Anilist
+
+    guid_a = "plex://show/aaaaaaaaaaaaaaaaaaaaaaaa"
+    guid_b = "plex://show/bbbbbbbbbbbbbbbbbbbbbbbb"
+    anilist = Anilist.__new__(Anilist)
+    anilist.custom_mappings = {
+        guid_a: [AnilistCustomMapping(1, 100, 1, guid_a)],
+        guid_b: [AnilistCustomMapping(2, 200, 1, guid_b)],
+        "shared show": [AnilistCustomMapping(2, 200, 1, guid_b)],
+    }
+
+    retrieve = anilist._Anilist__retrieve_season_mappings  # pylint: disable=no-member,protected-access
+    assert retrieve("Shared Show", guid_a, 2) == []
+    assert retrieve("Shared Show", guid_b, 2) == [AnilistCustomMapping(2, 200, 1, guid_b)]
