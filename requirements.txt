@@ -1,7 +1,7 @@
 attrs==26.1.0
 certifi==2026.11.20
 charset-normalizer==3.5.3
-coloredlogs==15.0.1
+coloredlogs==15.0.2
 distro==1.9.0
 humanfriendly==10.0
 idna==3.20
