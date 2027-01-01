@@ -77,7 +77,7 @@ class MyConstructor(ruyaml.constructor.RoundTripConstructor):
 
 def read_custom_mappings(mapping_file=MAPPING_FILE) -> Dict[str, List[AnilistCustomMapping]]:
     custom_mappings: Dict[str, List[AnilistCustomMapping]] = {}
-    title_guid_mappings: Dict[str, str] = {}
+    title_guid_mappings: Dict[str, List[str]] = {}
     if not os.path.isfile(mapping_file):
         logger.info(f"Custom map file not found: {mapping_file}")
         return custom_mappings
@@ -139,7 +139,7 @@ def __handle_yaml_error(file_mappings_local, error):
 
 
 def __add_mappings(custom_mappings: Dict[str, List[AnilistCustomMapping]],
-                   title_guid_mappings: Dict[str, str],
+                   title_guid_mappings: Dict[str, List[str]],
                    mapping_location, file_mappings):
     # handles missing and empty 'entries'
     entries = file_mappings.get('entries', []) or []
@@ -169,13 +169,16 @@ def __add_mappings(custom_mappings: Dict[str, List[AnilistCustomMapping]],
             if title_lower in custom_mappings:
                 logger.info(f"Overwriting previous mapping for {title}")
                 if title_lower in title_guid_mappings and not guid:
-                    # if the current mapping doesn't have a guid, remove the guid mapping with the same title
+                    # if the current mapping doesn't have a guid, remove all guid mappings with the same title
                     # this ensures that users can override community mappings without specifying the guid field
-                    custom_mappings.pop(title_guid_mappings[title_lower], None)
+                    for mapped_guid in title_guid_mappings.pop(title_lower):
+                        custom_mappings.pop(mapped_guid, None)
             custom_mappings[title_lower] = series_mappings
 
             if guid:
-                title_guid_mappings[title_lower] = guid
+                title_guid_mappings.setdefault(title_lower, [])
+                if guid not in title_guid_mappings[title_lower]:
+                    title_guid_mappings[title_lower].append(guid)
 
 
 # Get the custom mappings from the web.

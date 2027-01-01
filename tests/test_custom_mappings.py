@@ -50,3 +50,65 @@ def test_example_mapping(caplog):
     assert re_zero[0].start == 1
     assert re_zero[1].anime_id == 119661
     assert re_zero[1].start == 14
+
+
+def test_local_mapping_overrides_multiple_remote_guids(monkeypatch, tmp_path):
+    tmdb_guid = "plex://show/aaaaaaaaaaaaaaaaaaaaaaaa"
+    tvdb_guid = "plex://show/bbbbbbbbbbbbbbbbbbbbbbbb"
+    remote_tmdb = f"""
+entries:
+  - title: "Example Show"
+    guid: "{tmdb_guid}"
+    seasons:
+      - season: 1
+        anilist-id: 100
+"""
+    remote_tvdb = f"""
+entries:
+  - title: "Example Show"
+    guid: "{tvdb_guid}"
+    seasons:
+      - season: 1
+        anilist-id: 200
+"""
+    local_yaml = """
+remote-urls:
+  - https://example.com/tmdb.yaml
+  - https://example.com/tvdb.yaml
+entries:
+  - title: "Example Show"
+    seasons:
+      - season: 1
+        anilist-id: 300
+"""
+    monkeypatch.setattr(
+        custom_mappings,
+        "__get_custom_mapping_remote",
+        lambda _: [("tmdb.yaml", remote_tmdb), ("tvdb.yaml", remote_tvdb)],
+    )
+
+    local_path = tmp_path / "custom_mappings.yaml"
+    local_path.write_text(local_yaml, encoding="utf-8")
+
+    result = custom_mappings.read_custom_mappings(str(local_path))
+    assert tmdb_guid not in result
+    assert tvdb_guid not in result
+    assert result["example show"] == [AnilistCustomMapping(1, 300, 1)]
+
+
+def test_retrieve_season_mappings_falls_back_to_title_when_guid_lacks_season():
+    from plexanisync.anilist import Anilist
+
+    anilist = Anilist.__new__(Anilist)
+    anilist.custom_mappings = {
+        "plex://show/5d9c07f04eefaa001f5d1ab7": [AnilistCustomMapping(5, 131942, 1)],
+        "jojo's bizarre adventure": [AnilistCustomMapping(6, 210482, 2)],
+    }
+
+    retrieve = anilist._Anilist__retrieve_season_mappings  # pylint: disable=no-member,protected-access
+    assert retrieve("JoJo's Bizarre Adventure", "plex://show/5d9c07f04eefaa001f5d1ab7", 6) == [
+        AnilistCustomMapping(6, 210482, 2)
+    ]
+    assert retrieve("JoJo's Bizarre Adventure", "plex://show/5d9c07f04eefaa001f5d1ab7", 5) == [
+        AnilistCustomMapping(5, 131942, 1)
+    ]
