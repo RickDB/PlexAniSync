@@ -78,7 +78,7 @@ class MyConstructor(ruyaml.constructor.RoundTripConstructor):
 
 def read_custom_mappings(mapping_file=MAPPING_FILE) -> Dict[str, List[AnilistCustomMapping]]:
     custom_mappings: Dict[str, List[AnilistCustomMapping]] = {}
-    title_guid_mappings: Dict[str, List[str]] = {}
+    title_guid_mappings: Dict[str, Dict[str, List[AnilistCustomMapping]]] = {}
     if not os.path.isfile(mapping_file):
         logger.info(f"Custom map file not found: {mapping_file}")
         return custom_mappings
@@ -140,7 +140,7 @@ def __handle_yaml_error(file_mappings_local, error):
 
 
 def __add_mappings(custom_mappings: Dict[str, List[AnilistCustomMapping]],
-                   title_guid_mappings: Dict[str, List[str]],
+                   title_guid_mappings: Dict[str, Dict[str, List[AnilistCustomMapping]]],
                    mapping_location, file_mappings):
     # handles missing and empty 'entries'
     entries = file_mappings.get('entries', []) or []
@@ -172,14 +172,13 @@ def __add_mappings(custom_mappings: Dict[str, List[AnilistCustomMapping]],
                 if title_lower in title_guid_mappings and not guid:
                     # if the current mapping doesn't have a guid, remove all guid mappings with the same title
                     # this ensures that users can override community mappings without specifying the guid field
-                    for mapped_guid in title_guid_mappings.pop(title_lower):
-                        custom_mappings.pop(mapped_guid, None)
+                    for mapped_guid, mapped_series in title_guid_mappings.pop(title_lower).items():
+                        if custom_mappings.get(mapped_guid) is mapped_series:
+                            custom_mappings.pop(mapped_guid, None)
             custom_mappings[title_lower] = series_mappings
 
             if guid:
-                title_guid_mappings.setdefault(title_lower, [])
-                if guid not in title_guid_mappings[title_lower]:
-                    title_guid_mappings[title_lower].append(guid)
+                title_guid_mappings.setdefault(title_lower, {})[guid] = series_mappings
 
 
 # Get the custom mappings from the web.

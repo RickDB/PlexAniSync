@@ -129,3 +129,47 @@ def test_retrieve_season_mappings_rejects_different_explicit_guid_on_title():
     retrieve = anilist._Anilist__retrieve_season_mappings  # pylint: disable=no-member,protected-access
     assert retrieve("Shared Show", guid_a, 2) == []
     assert retrieve("Shared Show", guid_b, 2) == [AnilistCustomMapping(2, 200, 1, guid_b)]
+
+
+def test_guidless_title_override_preserves_newer_local_guid_mapping(monkeypatch, tmp_path):
+    guid_1 = "plex://show/111111111111111111111111"
+    guid_2 = "plex://show/222222222222222222222222"
+    remote_yaml = f"""
+entries:
+  - title: "Shared Show"
+    guid: "{guid_1}"
+    seasons:
+      - season: 1
+        anilist-id: 100
+  - title: "Shared Show"
+    guid: "{guid_2}"
+    seasons:
+      - season: 1
+        anilist-id: 200
+"""
+    local_yaml = f"""
+remote-urls:
+  - https://example.com/remote.yaml
+entries:
+  - title: "Readable GUID Label"
+    guid: "{guid_1}"
+    seasons:
+      - season: 1
+        anilist-id: 400
+  - title: "Shared Show"
+    seasons:
+      - season: 1
+        anilist-id: 300
+"""
+    monkeypatch.setattr(
+        custom_mappings,
+        "__get_custom_mapping_remote",
+        lambda _: [("remote.yaml", remote_yaml)],
+    )
+    local_path = tmp_path / "custom_mappings.yaml"
+    local_path.write_text(local_yaml, encoding="utf-8")
+
+    result = custom_mappings.read_custom_mappings(str(local_path))
+    assert result[guid_1] == [AnilistCustomMapping(1, 400, 1, guid_1)]
+    assert guid_2 not in result
+    assert result["shared show"] == [AnilistCustomMapping(1, 300, 1)]
