@@ -189,7 +189,7 @@ def __add_mappings(custom_mappings: Dict[str, List[AnilistCustomMapping]],
                 if title_lower in title_guid_mappings and not guid:
                     # if the current mapping doesn't have a guid, remove all guid mappings with the same title
                     # this ensures that users can override community mappings without specifying the guid field
-                    for mapped_guid, mapped_series in title_guid_mappings.pop(title_lower).items():
+                    for mapped_guid, mapped_series in title_guid_mappings[title_lower].items():
                         if custom_mappings.get(mapped_guid) is mapped_series or (
                             is_local and not guid_is_local.get(mapped_guid, False)
                         ):

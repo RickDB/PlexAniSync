@@ -214,3 +214,61 @@ entries:
     result = custom_mappings.read_custom_mappings(str(local_path))
     assert guid not in result
     assert result["shared show"] == [AnilistCustomMapping(1, 300, 1)]
+
+
+def test_retrieve_season_mappings_allows_legacy_agent_guid_on_title_fallback():
+    from plexanisync.anilist import Anilist
+
+    guid_plex = "plex://show/bbbbbbbbbbbbbbbbbbbbbbbb"
+    legacy_guid = "com.plexapp.agents.thetvdb://12345"
+    anilist = Anilist.__new__(Anilist)
+    anilist.custom_mappings = {
+        guid_plex: [AnilistCustomMapping(2, 200, 1, guid_plex)],
+        "shared show": [AnilistCustomMapping(2, 200, 1, guid_plex)],
+    }
+
+    retrieve = anilist._Anilist__retrieve_season_mappings  # pylint: disable=no-member,protected-access
+    assert retrieve("Shared Show", legacy_guid, 2) == [
+        AnilistCustomMapping(2, 200, 1, guid_plex)
+    ]
+
+
+def test_local_guidless_override_after_remote_guidless_removes_remote_guid(monkeypatch, tmp_path):
+    guid = "plex://show/111111111111111111111111"
+    remote_yaml = f"""
+entries:
+  - title: "Shared Show"
+    guid: "{guid}"
+    seasons:
+      - season: 1
+        anilist-id: 100
+  - title: "Shared Show"
+    seasons:
+      - season: 1
+        anilist-id: 200
+  - title: "Alternative Show Title"
+    guid: "{guid}"
+    seasons:
+      - season: 1
+        anilist-id: 400
+"""
+    local_yaml = """
+remote-urls:
+  - https://example.com/remote.yaml
+entries:
+  - title: "Shared Show"
+    seasons:
+      - season: 1
+        anilist-id: 300
+"""
+    monkeypatch.setattr(
+        custom_mappings,
+        "__get_custom_mapping_remote",
+        lambda _: [("remote.yaml", remote_yaml)],
+    )
+    local_path = tmp_path / "custom_mappings.yaml"
+    local_path.write_text(local_yaml, encoding="utf-8")
+
+    result = custom_mappings.read_custom_mappings(str(local_path))
+    assert guid not in result
+    assert result["shared show"] == [AnilistCustomMapping(1, 300, 1)]
