@@ -657,12 +657,14 @@ class Anilist:
 
         if self.custom_mappings:
             if guid in self.custom_mappings:
-                season_mappings = self.custom_mappings[guid]
-            elif title.lower() in self.custom_mappings:
-                season_mappings = self.custom_mappings[title.lower()]
+                season_mappings = [e for e in self.custom_mappings[guid] if e.season == season]
+            if not season_mappings and title.lower() in self.custom_mappings:
+                season_mappings = [
+                    e for e in self.custom_mappings[title.lower()]
+                    if e.season == season
+                    and (not e.guid or not guid or not guid.startswith("plex://") or e.guid == guid)
+                ]
 
-        # filter mappings by season
-        season_mappings = [e for e in season_mappings if e.season == season]
         return season_mappings
 
     def __map_watchcount_to_seasons(
