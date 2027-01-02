@@ -461,11 +461,26 @@ class Anilist:
                     plex_rating
                 )
             elif series.progress == watched_episodes:
-                logger.debug("Episodes watched was the same on AniList and Plex so skipping update")
+                if plex_rating and series.score != plex_rating and self.graphql.sync_ratings:
+                    logger.info(
+                        "Episode count was up to date, but Plex score is different than Anilist score. "
+                        "The Anilist score will be updated to the Plex rating."
+                    )
+                    self.graphql.update_score(series.anilist_id, plex_rating)
+                else:
+                    logger.debug("Episodes watched was the same on AniList and Plex so skipping update")
             else:
-                logger.debug(
-                    f"Episodes watched was higher on AniList [{series.progress}] than on Plex [{watched_episodes}] so skipping update"
-                )
+                if plex_rating and series.score != plex_rating and self.graphql.sync_ratings:
+                    logger.info(
+                        f"Episodes watched was higher on AniList [{series.progress}] than on Plex [{watched_episodes}]. "
+                        "However, the Plex rating is different than the Anilist score. "
+                        "The Anilist score will be updated to the Plex rating."
+                    )
+                    self.graphql.update_score(series.anilist_id, plex_rating)
+                else:
+                    logger.debug(
+                        f"Episodes watched was higher on AniList [{series.progress}] than on Plex [{watched_episodes}] so skipping update"
+                    )
         else:
             logger.warning(
                 f"Adding new series id to list: {anime_id} | Episodes watched: {watched_episodes}"
