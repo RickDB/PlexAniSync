@@ -564,6 +564,7 @@ class Anilist:
             if (
                 watched_episode_count >= anilist_total_episodes > 0
                 and anilist_media_status == "FINISHED"
+                and status != "REPEATING"
             ):
                 # series completed watched
                 logger.warning(
