@@ -173,3 +173,44 @@ entries:
     assert result[guid_1] == [AnilistCustomMapping(1, 400, 1, guid_1)]
     assert guid_2 not in result
     assert result["shared show"] == [AnilistCustomMapping(1, 300, 1)]
+
+
+def test_local_guidless_override_removes_superseding_remote_guid_mapping(monkeypatch, tmp_path):
+    guid = "plex://show/111111111111111111111111"
+    remote_a = f"""
+entries:
+  - title: "Shared Show"
+    guid: "{guid}"
+    seasons:
+      - season: 1
+        anilist-id: 100
+"""
+    remote_b = f"""
+entries:
+  - title: "Alternative Show Title"
+    guid: "{guid}"
+    seasons:
+      - season: 1
+        anilist-id: 400
+"""
+    local_yaml = """
+remote-urls:
+  - https://example.com/remote_a.yaml
+  - https://example.com/remote_b.yaml
+entries:
+  - title: "Shared Show"
+    seasons:
+      - season: 1
+        anilist-id: 300
+"""
+    monkeypatch.setattr(
+        custom_mappings,
+        "__get_custom_mapping_remote",
+        lambda _: [("remote_a.yaml", remote_a), ("remote_b.yaml", remote_b)],
+    )
+    local_path = tmp_path / "custom_mappings.yaml"
+    local_path.write_text(local_yaml, encoding="utf-8")
+
+    result = custom_mappings.read_custom_mappings(str(local_path))
+    assert guid not in result
+    assert result["shared show"] == [AnilistCustomMapping(1, 300, 1)]

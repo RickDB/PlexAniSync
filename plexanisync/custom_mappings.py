@@ -79,6 +79,7 @@ class MyConstructor(ruyaml.constructor.RoundTripConstructor):
 def read_custom_mappings(mapping_file=MAPPING_FILE) -> Dict[str, List[AnilistCustomMapping]]:
     custom_mappings: Dict[str, List[AnilistCustomMapping]] = {}
     title_guid_mappings: Dict[str, Dict[str, List[AnilistCustomMapping]]] = {}
+    guid_is_local: Dict[str, bool] = {}
     if not os.path.isfile(mapping_file):
         logger.info(f"Custom map file not found: {mapping_file}")
         return custom_mappings
@@ -114,9 +115,23 @@ def read_custom_mappings(mapping_file=MAPPING_FILE) -> Dict[str, List[AnilistCus
             logger.error(f'Custom Mappings {mapping_location} validation failed!')
             __handle_yaml_error(file_mappings_remote, e)
 
-        __add_mappings(custom_mappings, title_guid_mappings, mapping_location, file_mappings_remote)
+        __add_mappings(
+            custom_mappings,
+            title_guid_mappings,
+            guid_is_local,
+            mapping_location,
+            file_mappings_remote,
+            is_local=False,
+        )
 
-    __add_mappings(custom_mappings, title_guid_mappings, mapping_file, file_mappings_local)
+    __add_mappings(
+        custom_mappings,
+        title_guid_mappings,
+        guid_is_local,
+        mapping_file,
+        file_mappings_local,
+        is_local=True,
+    )
 
     return custom_mappings
 
@@ -141,7 +156,8 @@ def __handle_yaml_error(file_mappings_local, error):
 
 def __add_mappings(custom_mappings: Dict[str, List[AnilistCustomMapping]],
                    title_guid_mappings: Dict[str, Dict[str, List[AnilistCustomMapping]]],
-                   mapping_location, file_mappings):
+                   guid_is_local: Dict[str, bool],
+                   mapping_location, file_mappings, is_local: bool = False):
     # handles missing and empty 'entries'
     entries = file_mappings.get('entries', []) or []
     for file_entry in entries:
@@ -164,6 +180,7 @@ def __add_mappings(custom_mappings: Dict[str, List[AnilistCustomMapping]],
         if guid:
             # store the mapping under the guid if one is set
             custom_mappings[guid] = series_mappings
+            guid_is_local[guid] = is_local
 
         for title in [series_title] + synonyms:
             title_lower = title.lower()
@@ -173,8 +190,11 @@ def __add_mappings(custom_mappings: Dict[str, List[AnilistCustomMapping]],
                     # if the current mapping doesn't have a guid, remove all guid mappings with the same title
                     # this ensures that users can override community mappings without specifying the guid field
                     for mapped_guid, mapped_series in title_guid_mappings.pop(title_lower).items():
-                        if custom_mappings.get(mapped_guid) is mapped_series:
+                        if custom_mappings.get(mapped_guid) is mapped_series or (
+                            is_local and not guid_is_local.get(mapped_guid, False)
+                        ):
                             custom_mappings.pop(mapped_guid, None)
+                            guid_is_local.pop(mapped_guid, None)
             custom_mappings[title_lower] = series_mappings
 
             if guid:
